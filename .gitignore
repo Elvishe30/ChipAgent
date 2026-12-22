@@ -1,0 +1,6 @@
+.env
+__pycache__/
+.pytest_cache/
+chips.db
+MEMORY.md
+chip_report.md
