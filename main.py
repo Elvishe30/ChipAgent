@@ -18,7 +18,6 @@ if not API_KEY:
 BASE_URL = "https://api.deepseek.com"
 MODEL = "deepseek-chat"
 
-
 def save_report(filename: str, content: str) -> str:
     """本地内置工具：把选型对比报告保存成电脑上的 Markdown 文件"""
     out_path = Path(filename)
@@ -99,16 +98,21 @@ async def main():
             print(f"🚀 ChipAgent 启动成功！已加载工具: {registry.get_definitions().__len__()} 个")
             print(f"   包含 MCP 工具: {mcp_names} + 本地工具: ['save_report']")
 
-            # 3. 载入长期记忆，初始化对话
+                        # 3. 载入长期记忆，初始化对话
             long_term = memory_store.read_memory()
-            system_prompt = "你是一个专业的硬件与芯片选型助手 ChipAgent，请善用工具查询真实数据并计算后再回答。"
+            system_prompt = (
+                "你是一个专业的硬件与芯片选型助手 ChipAgent，请善用工具查询真实数据并计算后再回答。\n"
+                "【工作规则】：\n"
+                "1. 查询芯片时，如果数据库(get_chip_info)未找到，请主动去 Datasheet 手册(search_datasheet)中检索该芯片信息。\n"
+                "2. 如果从手册中找到了新芯片但数据库还没有，请先回答参数，然后主动问用户：'数据库里暂无该芯片，是否需要我帮您录入？如有参考单价也可告诉我。'\n"
+                "3. 涉及写入数据库(add_chip)等修改操作时，必须等用户明确同意后再执行。"
+            )
             if long_term:
                 print(f"📖 已载入长期记忆 (MEMORY.md)")
                 system_prompt += f"\n\n【已知用户长期记忆】：\n{long_term}"
 
             messages = [{"role": "system", "content": system_prompt}]
             print("\n💬 现在可以开始连续对话了（输入 quit 退出并自动保存记忆）：")
-
             # 4. 多轮连续对话循环
             while True:
                 user_input = input("\n你: ").strip()

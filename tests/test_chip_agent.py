@@ -62,3 +62,20 @@ def test_chip_db_search_and_bom():
 
     bom = json.loads(calc_bom_cost(unit_price=45.0, quantity=200))
     assert bom["total_usd"] == 9000.0
+
+
+def test_datasheet_rag_search(tmp_path):
+    """测试 6：RAG 芯片手册切块与检索（含出处页码验证）"""
+    from rag import DatasheetRAG
+
+    sample_doc = tmp_path / "STM32_Sample.txt"
+    sample_doc.write_text(
+        "STM32F405 supports I2C fast mode up to 400kHz and SPI up to 42MHz.",
+        encoding="utf-8",
+    )
+    rag = DatasheetRAG(tmp_path)
+    hits = rag.search("STM32F405 I2C 400kHz")
+    assert len(hits) == 1
+    assert hits[0]["source"] == "STM32_Sample.txt"
+    assert hits[0]["page"] == 1
+    assert "400kHz" in hits[0]["content"]
